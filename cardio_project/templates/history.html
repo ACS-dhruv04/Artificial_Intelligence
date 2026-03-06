@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}History — CardioAI{% endblock %}
+{% block page_title %}Prediction History{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:600">All Predictions</h2>
+      <p style="color:var(--muted);font-size:.85rem;margin-top:2px">{{ records|length }} total record{{ 's' if records|length != 1 }}</p>
+    </div>
+    <a href="/predict" class="btn btn-primary">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Prediction
+    </a>
+  </div>
+
+  {% if records %}
+
+  <!-- Summary stats -->
+  <div class="stats-grid" style="margin-bottom:20px">
+    {% set pos = records | selectattr('prediction','equalto',1) | list | length %}
+    {% set neg = records | length - pos %}
+    <div class="stat-card" style="--c:var(--accent)">
+      <div class="stat-label">Total</div>
+      <div class="stat-value" style="color:var(--accent)">{{ records|length }}</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent2)">
+      <div class="stat-label">CVD Positive</div>
+      <div class="stat-value" style="color:var(--accent2)">{{ pos }}</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent3)">
+      <div class="stat-label">CVD Negative</div>
+      <div class="stat-value" style="color:var(--accent3)">{{ neg }}</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent4)">
+      <div class="stat-label">Positive Rate</div>
+      <div class="stat-value" style="color:var(--accent4);font-size:1.6rem">
+        {% if records|length > 0 %}{{ ((pos / records|length)*100)|round(1) }}%{% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="card" style="margin-bottom:16px;padding:14px 18px">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="searchInput" placeholder="🔍  Search by model, risk, result…"
+             oninput="filterTable()" style="flex:1;min-width:200px;padding:8px 12px">
+      <select id="filterResult" onchange="filterTable()" style="width:160px;padding:8px 12px">
+        <option value="">All Results</option>
+        <option value="positive">CVD Positive</option>
+        <option value="negative">CVD Negative</option>
+      </select>
+      <select id="filterRisk" onchange="filterTable()" style="width:140px;padding:8px 12px">
+        <option value="">All Risk</option>
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+        <option value="Very High">Very High</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table id="historyTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Date</th><th>Age</th><th>Gender</th>
+            <th>BP (sys/dia)</th><th>Chol</th><th>BMI</th>
+            <th>Lifestyle</th><th>Model</th><th>Result</th><th>Risk</th><th>Prob</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for r in records %}
+        <tr data-result="{{ 'positive' if r.prediction==1 else 'negative' }}" data-risk="{{ r.risk_level }}">
+          <td style="color:var(--muted);font-size:.8rem">{{ loop.index }}</td>
+          <td style="font-size:.8rem;color:var(--muted);white-space:nowrap">
+            {{ r.created_at.strftime('%d %b %Y<br>%H:%M') if r.created_at else '—' }}
+          </td>
+          <td>{{ r.age }}</td>
+          <td>{{ 'M' if r.gender==2 else 'F' }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ r.ap_hi }}/{{ r.ap_lo }}</td>
+          <td>
+            {% if r.cholesterol==1 %}<span style="color:var(--accent3);font-size:.8rem">Normal</span>
+            {% elif r.cholesterol==2 %}<span style="color:var(--accent5);font-size:.8rem">Above</span>
+            {% else %}<span style="color:var(--accent2);font-size:.8rem">High</span>{% endif %}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ r.bmi }}</td>
+          <td style="font-size:.78rem">
+            {{ '🚬' if r.smoke==1 else '' }}{{ '🍺' if r.alco==1 else '' }}{{ '🏃' if r.active==1 else '' }}
+            {% if r.smoke==0 and r.alco==0 and r.active==0 %}—{% endif %}
+          </td>
+          <td><span class="badge badge-info" style="font-size:.72rem">{{ r.model_used }}</span></td>
+          <td>
+            {% if r.prediction==1 %}<span class="badge badge-danger">CVD+</span>
+            {% else %}<span class="badge badge-success">CVD−</span>{% endif %}
+          </td>
+          <td>
+            {% if r.risk_level=='Low' %}<span class="badge badge-success">{{ r.risk_level }}</span>
+            {% elif r.risk_level=='Medium' %}<span class="badge badge-warning">{{ r.risk_level }}</span>
+            {% else %}<span class="badge badge-danger">{{ r.risk_level }}</span>{% endif %}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">
+            {{ (r.probability*100)|round(1) }}%
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card" style="text-align:center;padding:60px">
+    <div style="font-size:3rem;margin-bottom:16px">🫀</div>
+    <h3 style="font-weight:600;margin-bottom:8px">No predictions yet</h3>
+    <p style="color:var(--muted);margin-bottom:20px">Your prediction history will appear here.</p>
+    <a href="/predict" class="btn btn-primary">Make First Prediction</a>
+  </div>
+  {% endif %}
+
+</div>
+
+{% block scripts %}
+<script>
+  function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const res = document.getElementById('filterResult').value;
+    const risk = document.getElementById('filterRisk').value;
+    document.querySelectorAll('#historyTable tbody tr').forEach(row => {
+      const text = row.textContent.toLowerCase();
+      const rowRes = row.dataset.result;
+      const rowRisk = row.dataset.risk;
+      const matchQ = !q || text.includes(q);
+      const matchR = !res || rowRes === res;
+      const matchRisk = !risk || rowRisk === risk;
+      row.style.display = (matchQ && matchR && matchRisk) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}
+{% endblock %}

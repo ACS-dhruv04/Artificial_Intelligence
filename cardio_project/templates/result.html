@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Result — CardioAI{% endblock %}
+{% block page_title %}Prediction Result{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width:820px;margin:0 auto">
+
+  <!-- Main Result Card -->
+  <div class="card" style="margin-bottom:20px;text-align:center;padding:40px;
+    {% if prediction == 1 %}
+      background:linear-gradient(135deg,rgba(247,129,102,0.12),rgba(248,81,73,0.08));border-color:rgba(247,129,102,0.4)
+    {% else %}
+      background:linear-gradient(135deg,rgba(63,185,80,0.12),rgba(88,166,255,0.08));border-color:rgba(63,185,80,0.4)
+    {% endif %}">
+
+    <div style="font-size:4rem;margin-bottom:16px;animation:bounceIn .6s ease">
+      {% if prediction == 1 %}⚠️{% else %}✅{% endif %}
+    </div>
+    <h2 style="font-size:1.8rem;font-weight:700;margin-bottom:8px;color:{{ color }}">
+      {% if prediction == 1 %}Cardiovascular Disease Detected{% else %}No CVD Detected{% endif %}
+    </h2>
+    <p style="color:var(--muted);font-size:.95rem;margin-bottom:24px">
+      {% if prediction == 1 %}
+        The model indicates a risk of cardiovascular disease. Please consult a cardiologist.
+      {% else %}
+        No significant cardiovascular risk detected. Maintain a healthy lifestyle.
+      {% endif %}
+    </p>
+
+    <!-- Risk Meter -->
+    <div style="max-width:400px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:6px">
+        <span>0%</span>
+        <span style="font-weight:600;color:{{ color }}">{{ probability }}% Risk</span>
+        <span>100%</span>
+      </div>
+      <div style="background:var(--surface2);border-radius:8px;height:14px;overflow:hidden;border:1px solid var(--border)">
+        <div id="riskBar" style="height:100%;width:0%;border-radius:8px;background:{{ color }};transition:width 1.2s cubic-bezier(.4,0,.2,1)"></div>
+      </div>
+      <div style="margin-top:12px">
+        <span class="badge" style="background:{{ color }}22;color:{{ color }};font-size:.9rem;padding:6px 16px">
+          ● Risk Level: {{ risk }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+
+    <!-- Input Summary -->
+    <div class="card">
+      <div class="card-title">📋 Patient Data Summary</div>
+      <table style="font-size:.875rem">
+        <tbody>
+          {% set labels = {
+            'age':'Age','gender':'Gender','height':'Height (cm)','weight':'Weight (kg)',
+            'ap_hi':'Systolic BP','ap_lo':'Diastolic BP','cholesterol':'Cholesterol',
+            'gluc':'Glucose','smoke':'Smoking','alco':'Alcohol','active':'Active','bmi':'BMI'
+          } %}
+          {% for key, label in labels.items() %}
+          <tr>
+            <td style="color:var(--muted);padding:7px 0;border-bottom:1px solid var(--border)">{{ label }}</td>
+            <td style="padding:7px 0;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600">
+              {% if key == 'gender' %}
+                {{ 'Male' if inputs.gender == 2 else 'Female' }}
+              {% elif key == 'smoke' %}{{ 'Smoker' if inputs.smoke == 1 else 'Non-smoker' }}
+              {% elif key == 'alco' %}{{ 'Yes' if inputs.alco == 1 else 'No' }}
+              {% elif key == 'active' %}{{ 'Active' if inputs.active == 1 else 'Inactive' }}
+              {% elif key == 'cholesterol' %}{{ ['','Normal','Above Normal','Well Above'][inputs.cholesterol|int] }}
+              {% elif key == 'gluc' %}{{ ['','Normal','Above Normal','Well Above'][inputs.gluc|int] }}
+              {% else %}{{ inputs[key] }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Model & Metrics -->
+    <div class="card">
+      <div class="card-title">🤖 Model Information</div>
+      <div style="margin-bottom:20px">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:4px">Model Used</div>
+        <div style="font-size:1.1rem;font-weight:700;color:var(--accent)">{{ model_used }}</div>
+      </div>
+      <div style="margin-bottom:20px">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:4px">Confidence Score</div>
+        <div style="font-size:2rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:{{ color }}">{{ probability }}%</div>
+      </div>
+      <div style="margin-bottom:20px">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:4px">BMI Category</div>
+        <div style="font-weight:600">
+          {% set bmi = inputs.bmi %}
+          {% if bmi < 18.5 %}<span style="color:var(--accent)">{{ bmi }} — Underweight</span>
+          {% elif bmi < 25 %}<span style="color:var(--accent3)">{{ bmi }} — Normal Weight</span>
+          {% elif bmi < 30 %}<span style="color:var(--accent5)">{{ bmi }} — Overweight</span>
+          {% else %}<span style="color:var(--accent2)">{{ bmi }} — Obese</span>{% endif %}
+        </div>
+      </div>
+
+      {% if prediction == 1 %}
+      <div style="background:rgba(247,129,102,.1);border:1px solid rgba(247,129,102,.3);border-radius:8px;padding:14px;font-size:.83rem;line-height:1.5">
+        <strong style="color:var(--accent2)">⚠ Medical Advice:</strong><br>
+        Please consult a cardiologist immediately. Maintain a low-sodium diet, exercise regularly, and monitor your blood pressure.
+      </div>
+      {% else %}
+      <div style="background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);border-radius:8px;padding:14px;font-size:.83rem;line-height:1.5">
+        <strong style="color:var(--accent3)">✓ Preventive Tips:</strong><br>
+        Continue healthy habits: regular exercise, balanced diet, no smoking, and routine checkups every 6 months.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;justify-content:center">
+    <a href="/predict" class="btn btn-primary">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      New Prediction
+    </a>
+    <a href="/history" class="btn btn-outline">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      View History
+    </a>
+    <a href="/dashboard" class="btn btn-outline">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+  </div>
+</div>
+
+<style>
+  @keyframes bounceIn { 0%{transform:scale(0)}60%{transform:scale(1.2)}100%{transform:scale(1)} }
+</style>
+
+{% block scripts %}
+<script>
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('riskBar').style.width = '{{ probability }}%';
+    }, 300);
+  });
+</script>
+{% endblock %}
+{% endblock %}

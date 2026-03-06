@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CardioAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <!-- Stats -->
+  <div class="stats-grid" style="margin-bottom:24px">
+    <div class="stat-card" style="--c:var(--accent)">
+      <div class="stat-label">Total Predictions</div>
+      <div class="stat-value" style="color:var(--accent)">{{ total }}</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent2)">
+      <div class="stat-label">CVD Positive</div>
+      <div class="stat-value" style="color:var(--accent2)">{{ positive }}</div>
+      <div class="stat-sub">Heart disease detected</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent3)">
+      <div class="stat-label">CVD Negative</div>
+      <div class="stat-value" style="color:var(--accent3)">{{ negative }}</div>
+      <div class="stat-sub">Healthy results</div>
+    </div>
+    <div class="stat-card" style="--c:var(--accent4)">
+      <div class="stat-label">Best Model</div>
+      <div class="stat-value" style="font-size:1.1rem;color:var(--accent4);margin-top:10px">{{ best_model or 'N/A' }}</div>
+      <div class="stat-sub">Active ML model</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <!-- Model Accuracy Table -->
+    <div class="card">
+      <div class="card-title">📊 Model Accuracy Summary</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Accuracy</th><th>AUC</th><th>F1</th></tr></thead>
+          <tbody>
+          {% for name, res in model_results.items() %}
+          <tr>
+            <td style="font-weight:600">{{ name }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="progress" style="width:80px">
+                  <div class="progress-bar" style="width:{{ res.accuracy }}%;background:var(--accent)"></div>
+                </div>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ res.accuracy }}%</span>
+              </div>
+            </td>
+            <td><span style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ res.roc_auc }}%</span></td>
+            <td><span style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ res.f1 }}%</span></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick Predict CTA -->
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <div class="card-title">🩺 Quick Predict</div>
+        <p style="color:var(--muted);font-size:.9rem;line-height:1.6;margin-bottom:20px">
+          Enter patient vitals to instantly predict cardiovascular disease risk using our best-performing ML model.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+          <span class="badge badge-info">SVM</span>
+          <span class="badge badge-info">KNN</span>
+          <span class="badge badge-info">Decision Tree</span>
+          <span class="badge badge-info">Logistic Reg.</span>
+          <span class="badge badge-success">Random Forest</span>
+        </div>
+      </div>
+      <a href="/predict" class="btn btn-primary" style="justify-content:center">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Start Prediction
+      </a>
+    </div>
+  </div>
+
+  <!-- Recent Predictions -->
+  <div class="card" style="margin-bottom:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin:0">🕐 Recent Predictions</div>
+      <a href="/history" class="btn btn-outline" style="padding:6px 14px;font-size:.8rem">View All</a>
+    </div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Age</th><th>BP</th><th>Model</th><th>Result</th><th>Risk</th><th>Probability</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+        <tr>
+          <td style="color:var(--muted);font-size:.82rem">{{ r.created_at.strftime('%d %b %Y') if r.created_at else '-' }}</td>
+          <td>{{ r.age }} yrs</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ r.ap_hi }}/{{ r.ap_lo }}</td>
+          <td><span class="badge badge-info" style="font-size:.72rem">{{ r.model_used }}</span></td>
+          <td>
+            {% if r.prediction == 1 %}
+              <span class="badge badge-danger">CVD Positive</span>
+            {% else %}
+              <span class="badge badge-success">CVD Negative</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.risk_level == 'Low' %}<span class="badge badge-success">{{ r.risk_level }}</span>
+            {% elif r.risk_level == 'Medium' %}<span class="badge badge-warning">{{ r.risk_level }}</span>
+            {% else %}<span class="badge badge-danger">{{ r.risk_level }}</span>{% endif %}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">{{ (r.probability*100)|round(1) }}%</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--muted)">
+      <div style="font-size:2.5rem;margin-bottom:10px">🫀</div>
+      <p>No predictions yet. <a href="/predict" style="color:var(--accent)">Make your first one!</a></p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Sample Plots Preview -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin:0">📈 Analysis Preview</div>
+      <a href="/analytics" class="btn btn-outline" style="padding:6px 14px;font-size:.8rem">View All Plots</a>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+      {% for plot in plots %}
+      <div style="border-radius:8px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:transform .2s" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
+        <img src="/static/images/plots/{{ plot }}" alt="{{ plot }}" style="width:100%;display:block">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

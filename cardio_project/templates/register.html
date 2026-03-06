@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Register — CardioAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root[data-theme="dark"]  { --bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;--text:#e6edf3;--muted:#7d8590;--accent:#58a6ff;--accent4:#d2a8ff;--danger:#f85149;--accent3:#3fb950; }
+    :root[data-theme="light"] { --bg:#f0f4f8;--surface:#fff;--surface2:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--accent:#0969da;--accent4:#8250df;--danger:#cf222e;--accent3:#1a7f37; }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;transition:background .3s,color .3s}
+    .bg-orbs{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.15;animation:float 8s ease-in-out infinite}
+    .orb1{width:380px;height:380px;background:var(--accent4);top:-80px;right:-80px;animation-delay:0s}
+    .orb2{width:320px;height:320px;background:var(--accent);bottom:-80px;left:-80px;animation-delay:-3s}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-25px)}}
+    .card{position:relative;z-index:1;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+    .logo{text-align:center;margin-bottom:28px}
+    .logo-icon{font-size:2.4rem;display:block;margin-bottom:8px}
+    .logo h1{font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,var(--accent4),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .logo p{font-size:.82rem;color:var(--muted);margin-top:4px}
+    .form-group{margin-bottom:16px}
+    label{display:block;font-size:.83rem;font-weight:500;margin-bottom:6px;color:var(--muted)}
+    input{width:100%;padding:11px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:.9rem;outline:none;transition:border-color .2s,box-shadow .2s}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(88,166,255,.18)}
+    .btn{width:100%;padding:12px;border-radius:8px;border:none;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer;background:linear-gradient(135deg,var(--accent4),var(--accent));color:#fff;transition:all .2s;margin-top:8px}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(210,168,255,.3);opacity:.92}
+    .link-row{text-align:center;margin-top:18px;font-size:.85rem;color:var(--muted)}
+    .link-row a{color:var(--accent);text-decoration:none;font-weight:600}
+    .alert{padding:10px 14px;border-radius:8px;font-size:.85rem;margin-bottom:14px;border-left:3px solid}
+    .alert-danger{background:rgba(248,81,73,.12);border-color:var(--danger);color:var(--danger)}
+    .alert-success{background:rgba(63,185,80,.12);border-color:var(--accent3);color:var(--accent3)}
+    .theme-btn{position:fixed;top:16px;right:16px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;width:38px;height:38px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;z-index:10;transition:all .2s}
+  </style>
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+<button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+
+<div class="card">
+  <div class="logo">
+    <span class="logo-icon">❤️</span>
+    <h1>Create Account</h1>
+    <p>Join CardioAI — Your health, predicted.</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST">
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="Choose a username" required autofocus>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" name="email" placeholder="your@email.com" required>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" name="password" placeholder="Create a password" required minlength="6">
+    </div>
+    <button type="submit" class="btn">Create Account</button>
+  </form>
+
+  <div class="link-row" style="margin-top:16px">
+    Already have an account? <a href="/login">Sign in</a>
+  </div>
+</div>
+<script>
+  function toggleTheme(){const html=document.documentElement,btn=document.getElementById('themeBtn');if(html.dataset.theme==='dark'){html.dataset.theme='light';btn.textContent='☀️';localStorage.setItem('theme','light');}else{html.dataset.theme='dark';btn.textContent='🌙';localStorage.setItem('theme','dark');}}
+  const s=localStorage.getItem('theme');if(s){document.documentElement.dataset.theme=s;const b=document.getElementById('themeBtn');if(b)b.textContent=s==='light'?'☀️':'🌙';}
+</script>
+</body>
+</html>

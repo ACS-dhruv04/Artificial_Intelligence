@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Analytics — CardioAI{% endblock %}
+{% block page_title %}Analytics & Visualizations{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <!-- Model Performance Table -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">🏆 ML Model Performance Comparison</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Test Accuracy</th>
+            <th>CV Accuracy</th>
+            <th>AUC-ROC</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set best_acc = namespace(val=0) %}
+          {% for name, res in model_results.items() %}
+            {% if res.accuracy > best_acc.val %}{% set best_acc.val = res.accuracy %}{% endif %}
+          {% endfor %}
+          {% for name, res in model_results.items() %}
+          <tr>
+            <td style="font-weight:700">
+              {% if name == 'SVM' %}🔵{% elif name == 'KNN' %}🟡{% elif name == 'Decision Tree' %}🟢{% elif name == 'Logistic Regression' %}🟣{% else %}⭐{% endif %}
+              {{ name }}
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="progress" style="width:70px"><div class="progress-bar" style="width:{{ res.accuracy }}%;background:var(--accent)"></div></div>
+                <code style="font-size:.82rem">{{ res.accuracy }}%</code>
+              </div>
+            </td>
+            <td><code style="font-size:.82rem">{{ res.cv_mean }}% ±{{ res.cv_std }}%</code></td>
+            <td><code style="font-size:.82rem">{{ res.roc_auc }}%</code></td>
+            <td><code style="font-size:.82rem">{{ res.precision }}%</code></td>
+            <td><code style="font-size:.82rem">{{ res.recall }}%</code></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div class="progress" style="width:50px"><div class="progress-bar" style="width:{{ res.f1 }}%;background:var(--accent4)"></div></div>
+                <code style="font-size:.82rem">{{ res.f1 }}%</code>
+              </div>
+            </td>
+            <td>
+              {% if res.accuracy == best_acc.val %}
+                <span class="badge badge-success">★ Best</span>
+              {% else %}
+                <span class="badge badge-info">Active</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Plots Gallery -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div class="card-title" style="margin:0">📊 Data Analysis & Visualizations ({{ plots|length }} plots)</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-outline" style="padding:5px 12px;font-size:.78rem" onclick="filterPlots('all')">All</button>
+        <button class="btn btn-outline" style="padding:5px 12px;font-size:.78rem" onclick="filterPlots('eda')">EDA</button>
+        <button class="btn btn-outline" style="padding:5px 12px;font-size:.78rem" onclick="filterPlots('model')">Models</button>
+      </div>
+    </div>
+
+    <div id="plotsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+      {% for plot in plots %}
+      <div class="plot-card {{ 'eda-plot' if loop.index <= 10 else 'model-plot' }}"
+           style="border-radius:10px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:all .25s;background:var(--surface2)"
+           onclick="openModal('{{ plot }}')">
+        <img src="/static/images/plots/{{ plot }}" alt="{{ plot }}"
+             style="width:100%;display:block;transition:transform .3s"
+             onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+        <div style="padding:10px 12px">
+          <div style="font-size:.8rem;color:var(--muted);font-family:'JetBrains Mono',monospace">
+            {{ plot.replace('_',' ').replace('.png','') }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:999;align-items:center;justify-content:center;padding:20px" onclick="closeModal()">
+  <div style="max-width:90vw;max-height:90vh;position:relative" onclick="event.stopPropagation()">
+    <button onclick="closeModal()" style="position:absolute;top:-14px;right:-14px;background:var(--accent2);border:none;color:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:1.1rem;z-index:1000;display:flex;align-items:center;justify-content:center">✕</button>
+    <img id="modalImg" src="" style="max-width:100%;max-height:85vh;border-radius:10px;display:block">
+    <div id="modalCaption" style="text-align:center;margin-top:10px;color:var(--muted);font-size:.85rem;font-family:'JetBrains Mono',monospace"></div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+  function openModal(plot) {
+    document.getElementById('modalImg').src = '/static/images/plots/' + plot;
+    document.getElementById('modalCaption').textContent = plot.replace(/_/g,' ').replace('.png','');
+    document.getElementById('modal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  function filterPlots(type) {
+    document.querySelectorAll('.plot-card').forEach(card => {
+      if (type === 'all') card.style.display = '';
+      else if (type === 'eda') card.style.display = card.classList.contains('eda-plot') ? '' : 'none';
+      else card.style.display = card.classList.contains('model-plot') ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}
+{% endblock %}
